@@ -13,15 +13,17 @@ ENV VIRTUAL_ENV=/app/.venv \
     UV_LINK_MODE=copy
 WORKDIR /app
 
-# torch/torchvision pinned to the versions in uv.lock; the rest resolves from
-# PyPI against the already-installed torch. The `postgres` + `azure` extras ship
+# torch/torchvision pinned to the versions in uv.lock (torchvision 0.29.1: the
+# CPU index has no 0.29.2 wheel); the rest resolves from PyPI against the
+# already-installed torch. setuptools is raised explicitly because the CPU index
+# only carries 78.1.0, which has known vulnerabilities. The `postgres` + `azure` extras ship
 # the deployment backends (psycopg pool + azure-storage-blob) — both are imported
 # lazily at runtime, so they MUST be in the image for DATABASE_URL=postgresql://
 # and STORAGE_BACKEND=azure to work.
 COPY pyproject.toml ./
 RUN uv venv "$VIRTUAL_ENV" && \
-    uv pip install --index-url "$TORCH_INDEX" torch==2.12.0 torchvision==0.27.0 && \
-    uv pip install -r pyproject.toml --extra postgres --extra azure
+    uv pip install --index-url "$TORCH_INDEX" torch==2.15.0 torchvision==0.29.1 && \
+    uv pip install -r pyproject.toml --extra postgres --extra azure "setuptools>=84.1.0"
 
 FROM python:3.12-slim-bookworm
 
